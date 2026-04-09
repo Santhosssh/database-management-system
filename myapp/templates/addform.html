@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Example</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            padding: 20px;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        form {
+            margin-bottom: 20px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+
+        input[type="text"], input[type="submit"] {
+            padding: 8px;
+            margin: 5px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+        input[type="submit"] {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        input[type="submit"]:hover {
+            background-color: #45a049;
+        }
+
+        button {
+            padding: 6px 12px;
+            margin: 2px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button.update {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        button.delete {
+            background-color: #f44336;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+
+        #data {
+            padding: 10px 20px;
+            margin-bottom: 20px;
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        #data:hover {
+            background-color: #e68a00;
+        }
+
+        #res1 {
+            font-weight: bold;
+            color: green;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <form id="add">
+        <label>name</label><input type="text" id="name" name="name">
+        <label>department</label><input type="text" id="department" name="department">
+        <label>age</label><input type="text" id="age" name="age">
+        <label>mobile</label><input type="text" id="mobile" name="mobile">
+        <input type="submit" value="Submit">
+    </form>
+    <button id="data">View Data</button>
+    <form id="select">
+        <label>Name:</label> <input type="text" id="search_name" placeholder="Enter name">
+        <input type="submit" value="Search">
+    </form>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>name</th>
+                <th>age</th>
+                <th>department</th>
+                <th>mobile</th>
+                <th>alter</th>
+            </tr>
+        </thead>
+        <tbody id="res"></tbody>
+    </table>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $("#add").on("submit", function (e) {
+            e.preventDefault()
+            val = {
+                "name": $("#name").val(),
+                "department": $("#department").val(),
+                "age": $("#age").val(),
+                "mobile": $("#mobile").val()
+            }
+            $.ajax({
+                url: "add",
+                method: "POST",
+                data: val,
+                success: () => {
+                    alert("Data Add Successfully");;
+                    $("#data").click(); 
+                    $("#add")[0].reset();
+                }, error: () => console.log("error")
+            })
+        })
+
+        $("#data").on("click", function () {
+            $.ajax({
+                url: "data",
+                method: "GET",
+                success: function (res) {
+                    let rows = "";
+                    res.forEach(item => {
+                        rows += `
+                            <tr>
+                                <td>${item.id}</td>
+                                <td>${item.name}</td>
+                                <td>${item.age}</td>
+                                <td>${item.department}</td>
+                                <td>${item.mobile}</td>
+                                <td>
+                                    <button class="update" onclick="editData(${item.id}, '${item.name}', '${item.age}', '${item.department}', '${item.mobile}')">Update</button>
+                                    <button class="delete" onclick="deleteData(${item.id})">Delete</button>
+                                </td>
+                            </tr>`;
+                    });
+                    $("#res").html(rows);
+                },
+                error: function () { alert("Error fetching data"); }
+            });
+        });
+
+        $("#select").on("submit", function (e) {
+            e.preventDefault();
+            let name = $("#search_name").val().trim();
+            $.ajax({
+                url: `select${name}`,
+                method: "GET",
+                success: function (res) {
+                    let row = `
+                        <tr>
+                            <td>${res.id}</td>
+                            <td>${res.name}</td>
+                            <td>${res.age}</td>
+                            <td>${res.department}</td>
+                            <td>${res.mobile}</td>
+                            <td>
+                                <button class="update" onclick="editData(${res.id}, '${res.name}', '${res.age}', '${res.department}', '${res.mobile}')">Update</button>
+                                <button class="delete" onclick="deleteData(${res.id})">Delete</button>
+                            </td>
+                        </tr>`;
+                    $("#res").html(row);
+                },
+                error: function () { alert("User not found"); }
+            });
+        });
+
+        function deleteData(id) {
+            if (!confirm("Are you sure you want to delete this?")) return;
+            $.ajax({
+                url: `delet${id}`,
+                method: "DELETE",
+                success: function () {
+                    alert("Deleted Successfully");
+                    $("#data").click();
+                },
+                error: function () { alert("Error deleting data"); }
+            });
+        }
+
+        function editData(id, name, age, department, mobile) {
+            let newName = prompt("Enter new name:", name);
+            if (newName === null) return;
+            let newAge = prompt("Enter new age:", age);
+            if (newAge === null) return;
+            let newDepartment = prompt("Enter new department:", department);
+            if (newDepartment === null) return;
+            let newMobile = prompt("Enter new mobile:", mobile);
+            if (newMobile === null) return;
+            let val = {
+                "name": newName,
+                "age": newAge,
+                "department": newDepartment,
+                "mobile": newMobile
+            };
+            $.ajax({
+                url: `editData${id}`,
+                method: "PUT",
+                data: val,
+                success: function () {
+                    alert("Data updated successfully!");
+                    $("#data").click();
+                },
+                error: function () { alert("Error updating data"); }
+            });
+        }
+    </script>
+</body>
+</html>
